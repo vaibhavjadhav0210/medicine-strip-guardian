@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b4f6c" />
+  <title>Medicine Strip Guardian</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/static/icons/icon-192.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-top">
+      <div class="brand">
+        <img src="/static/icons/icon-192.svg" alt="Shield Icon" class="brand-icon" />
+        <div>
+          <h1 id="appTitle">Medicine Strip Guardian</h1>
+          <p id="appSubtitle" class="subtitle">Safe Medicine Reader &amp; Reminder</p>
+        </div>
+      </div>
+      <div class="header-controls">
+        <button id="langToggleBtn" class="pill-btn" type="button" aria-label="Switch language">
+          EN / हिंदी
+        </button>
+        <button id="elderToggleBtn" class="pill-btn" type="button" aria-pressed="false">
+          <span data-i18n="elderModeBtn">Elder Mode</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="tab-nav" role="tablist">
+      <button class="tab-btn active" data-tab="scan" type="button" data-i18n="tabScan">Scan</button>
+      <button class="tab-btn" data-tab="medicines" type="button" data-i18n="tabMedicines">My Medicines</button>
+      <button class="tab-btn" data-tab="reminders" type="button" data-i18n="tabReminders">Reminders</button>
+      <button class="tab-btn" data-tab="history" type="button" data-i18n="tabHistory">History</button>
+    </nav>
+  </header>
+
+  <!-- Active Alarm Banner (shown when a reminder time hits) -->
+  <div id="alarmBanner" class="alarm-banner hidden" role="alert">
+    <div class="alarm-content">
+      <strong id="alarmTitle">Time for your medicine!</strong>
+      <p id="alarmMedName" class="alarm-med"></p>
+      <div class="alarm-actions">
+        <button id="alarmTakenBtn" class="btn btn-success btn-xl" type="button" data-i18n="btnTaken">TAKEN</button>
+        <button id="alarmSkipBtn" class="btn btn-warning btn-xl" type="button" data-i18n="btnSkip">SKIP</button>
+        <button id="alarmStopSoundBtn" class="btn btn-secondary" type="button" data-i18n="btnMute">Mute Sound</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="container">
+    <!-- TAB 1: SCAN -->
+    <section id="tab-scan" class="tab-panel active">
+      <div class="card">
+        <h2 data-i18n="scanHeading">Take or Upload Strip Photo</h2>
+        <p class="helper-text" data-i18n="scanHelper">
+          Hold the medicine strip in bright light so the name, salt, and EXP date are clear.
+        </p>
+
+        <div class="upload-actions">
+          <label class="btn btn-primary btn-lg file-label">
+            <span data-i18n="btnTakePhoto">Take Photo (Camera)</span>
+            <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden />
+          </label>
+          <label class="btn btn-secondary btn-lg file-label">
+            <span data-i18n="btnUploadPhoto">Upload Photo</span>
+            <input id="uploadInput" type="file" accept="image/*" hidden />
+          </label>
+        </div>
+
+        <div id="previewBox" class="preview-box hidden">
+          <img id="previewImg" alt="Strip preview" />
+          <button id="analyzeBtn" class="btn btn-success btn-lg full-width" type="button" data-i18n="btnAnalyze">
+            Read Medicine Strip
+          </button>
+        </div>
+
+        <div id="loadingBox" class="loading-box hidden">
+          <div class="spinner"></div>
+          <p data-i18n="loadingText">Reading strip safely...</p>
+        </div>
+      </div>
+
+      <!-- Manual Search Fallback -->
+      <div class="card">
+        <h3 data-i18n="manualHeading">Or Type Medicine Name / Salt</h3>
+        <div class="form-row">
+          <input id="manualName" type="text" class="input-lg" placeholder="e.g. Dolo 650 or Paracetamol" />
+          <input id="manualExpiry" type="text" class="input-lg" placeholder="EXP (optional, e.g. 08/2027)" />
+          <button id="manualLookupBtn" class="btn btn-primary btn-lg" type="button" data-i18n="btnLookup">
+            Check Medicine
+          </button>
+        </div>
+      </div>
+
+      <!-- Result Container -->
+      <div id="resultContainer" class="hidden"></div>
+    </section>
+
+    <!-- TAB 2: MY MEDICINES -->
+    <section id="tab-medicines" class="tab-panel">
+      <div id="interactionAlertsBox"></div>
+      <div class="card">
+        <h2 data-i18n="myMedsHeading">My Saved Medicines</h2>
+        <p class="helper-text" data-i18n="privacyNote">
+          Stored only on your device and local database.
+        </p>
+        <div id="savedMedsList" class="list-stack"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: REMINDERS -->
+    <section id="tab-reminders" class="tab-panel">
+      <div class="card">
+        <h2 data-i18n="reminderHeading">Set Medicine Reminder</h2>
+        <div class="form-stack">
+          <label class="field-label" data-i18n="labelMedName">Medicine Name</label>
+          <input id="remMedName" type="text" class="input-lg" placeholder="e.g. Dolo 650" />
+
+          <label class="field-label" data-i18n="labelTimesPerDay">Times Per Day</label>
+          <div class="time-inputs-row">
+            <input id="remTime1" type="time" class="input-lg" value="09:00" />
+            <input id="remTime2" type="time" class="input-lg" value="" />
+            <input id="remTime3" type="time" class="input-lg" value="" />
+          </div>
+
+          <div class="btn-row">
+            <button id="saveReminderBtn" class="btn btn-primary btn-lg" type="button" data-i18n="btnSaveReminder">
+              Save Reminder
+            </button>
+            <button id="enableNotifBtn" class="btn btn-secondary btn-lg" type="button" data-i18n="btnEnableNotif">
+              Enable Notifications
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 data-i18n="activeRemindersHeading">Active Reminders</h3>
+        <div id="remindersList" class="list-stack"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: HISTORY -->
+    <section id="tab-history" class="tab-panel">
+      <div class="card guidance-card">
+        <h3 data-i18n="missedGuidanceHeading">If You Miss a Dose (Label Guidance)</h3>
+        <p id="missedGuidanceText"></p>
+      </div>
+      <div class="card">
+        <h2 data-i18n="historyHeading">Dose History (Taken / Skipped / Missed)</h2>
+        <div id="historyList" class="list-stack"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>
+      Information only, not medical advice. <strong>Please confirm with your doctor or pharmacist.</strong><br />
+      केवल जानकारी के लिए, चिकित्सा सलाह नहीं। <strong>कृपया अपने डॉक्टर या फार्मासिस्ट से पुष्टि अवश्य करें।</strong>
+    </p>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
